@@ -213,7 +213,7 @@ public class UserMasterlist extends javax.swing.JPanel {
     }// </editor-fold>//GEN-END:initComponents
 
     private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteActionPerformed
-    int row = tblUsers.getSelectedRow();
+  int row = tblUsers.getSelectedRow();
     if (row >= 0) {
         int userId = Integer.parseInt(tblUsers.getValueAt(row, 0).toString());
         String username = tblUsers.getValueAt(row, 1).toString();
@@ -228,58 +228,80 @@ public class UserMasterlist extends javax.swing.JPanel {
             return;
         }
         
-        // Show confirmation dialog with user details
-        int confirm = showDeleteConfirmationDialog(username, fullName);
+        // Check if user has any active (non-completed) reservations
+        String checkActiveReservationsSql = "SELECT COUNT(*) as count FROM reservations WHERE UserID = ? AND ReservationStatus IN ('Confirmed', 'CheckedIn')";
         
-        if (confirm == JOptionPane.YES_OPTION) {
-            // First check if user has any related records (reservations, transactions)
-            String checkReservationsSql = "SELECT COUNT(*) as count FROM reservations WHERE UserID = ?";
+        try {
+            ResultSet rs = db.getData(checkActiveReservationsSql, userId);
+            if (rs != null && rs.next()) {
+                int activeCount = rs.getInt("count");
+                if (activeCount > 0) {
+                    JOptionPane.showMessageDialog(this, 
+                        "Cannot delete user because they have " + activeCount + " active reservation(s).\n" +
+                        "Please complete or cancel these reservations first.",
+                        "Delete Error",
+                        JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+            }
+            
+            // Check for any reservations (including completed) - for reference
+            String checkAllReservationsSql = "SELECT COUNT(*) as count FROM reservations WHERE UserID = ?";
+            rs = db.getData(checkAllReservationsSql, userId);
+            int totalReservations = 0;
+            if (rs != null && rs.next()) {
+                totalReservations = rs.getInt("count");
+            }
+            
+            // Check for transactions
             String checkTransactionsSql = "SELECT COUNT(*) as count FROM transactions WHERE UserID = ?";
-            
-            try {
-                ResultSet rs = db.getData(checkReservationsSql, userId);
-                if (rs != null && rs.next()) {
-                    int reservationCount = rs.getInt("count");
-                    if (reservationCount > 0) {
-                        JOptionPane.showMessageDialog(this, 
-                            "Cannot delete user because they have " + reservationCount + " reservation(s) linked to their account.\n" +
-                            "Please reassign or delete these records first.", 
-                            "Delete Error", 
-                            JOptionPane.ERROR_MESSAGE);
-                        return;
-                    }
-                }
-                
-                rs = db.getData(checkTransactionsSql, userId);
-                if (rs != null && rs.next()) {
-                    int transactionCount = rs.getInt("count");
-                    if (transactionCount > 0) {
-                        JOptionPane.showMessageDialog(this, 
-                            "Cannot delete user because they have " + transactionCount + " transaction(s) linked to their account.\n" +
-                            "Please reassign or delete these records first.", 
-                            "Delete Error", 
-                            JOptionPane.ERROR_MESSAGE);
-                        return;
-                    }
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
+            rs = db.getData(checkTransactionsSql, userId);
+            int transactionCount = 0;
+            if (rs != null && rs.next()) {
+                transactionCount = rs.getInt("count");
             }
             
-            // If no related records, proceed with deletion
-            String sql = "DELETE FROM users WHERE UserID = ?";
-            if (db.deleteRecord(sql, userId)) {
-                JOptionPane.showMessageDialog(this, 
-                    "User '" + username + "' has been deleted successfully!", 
-                    "Delete Successful", 
-                    JOptionPane.INFORMATION_MESSAGE);
-                loadUserData(); // Refresh the table
-            } else {
-                JOptionPane.showMessageDialog(this, 
-                    "Failed to delete user. Please try again.", 
-                    "Delete Error", 
-                    JOptionPane.ERROR_MESSAGE);
+            // Build warning message
+            String warningMessage = "Are you sure you want to delete this user?\n\n" +
+                "Username: " + username + "\n" +
+                "Name: " + fullName + "\n\n";
+            
+            if (totalReservations > 0) {
+                warningMessage += "Note: This user has " + totalReservations + " completed reservation(s) in history.\n" +
+                                 "These records will remain in the database.\n\n";
             }
+            
+            if (transactionCount > 0) {
+                warningMessage += "Note: This user has processed " + transactionCount + " transaction(s) in history.\n" +
+                                 "These records will remain in the database.\n\n";
+            }
+            
+            warningMessage += "This action cannot be undone!";
+            
+            int confirm = showDeleteConfirmationDialog(username, fullName, warningMessage);
+            
+            if (confirm == JOptionPane.YES_OPTION) {
+                String sql = "DELETE FROM users WHERE UserID = ?";
+                if (db.deleteRecord(sql, userId)) {
+                    JOptionPane.showMessageDialog(this, 
+                        "User '" + username + "' has been deleted successfully!\n" +
+                        "All historical records remain in the database.",
+                        "Delete Successful", 
+                        JOptionPane.INFORMATION_MESSAGE);
+                    loadUserData();
+                } else {
+                    JOptionPane.showMessageDialog(this, 
+                        "Failed to delete user. Please try again.", 
+                        "Delete Error", 
+                        JOptionPane.ERROR_MESSAGE);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, 
+                "Error checking user records.", 
+                "Error", 
+                JOptionPane.ERROR_MESSAGE);
         }
     } else {
         JOptionPane.showMessageDialog(this, 
@@ -288,65 +310,54 @@ public class UserMasterlist extends javax.swing.JPanel {
             JOptionPane.WARNING_MESSAGE);
     }
     }//GEN-LAST:event_btnDeleteActionPerformed
-private int showDeleteConfirmationDialog(String username, String fullName) {
+    
+    private int showDeleteConfirmationDialog(String username, String fullName, String customMessage) {
     JDialog confirmDialog = new JDialog((JFrame) SwingUtilities.getWindowAncestor(this), 
                                        "Confirm Delete", true);
-    confirmDialog.setSize(400, 250);
+    confirmDialog.setSize(450, 300);
     confirmDialog.setLocationRelativeTo(this);
     confirmDialog.setLayout(new BorderLayout());
     confirmDialog.setUndecorated(true);
     
     JPanel mainPanel = new JPanel(new BorderLayout());
     mainPanel.setBorder(BorderFactory.createCompoundBorder(
-        BorderFactory.createLineBorder(new Color(0, 102, 204), 2), // Changed to CozyStay blue border
+        BorderFactory.createLineBorder(new Color(255, 69, 0), 2),
         BorderFactory.createEmptyBorder(15, 15, 15, 15)
     ));
     mainPanel.setBackground(Color.WHITE);
     
-    // Header
-    JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 5));
-    headerPanel.setBackground(Color.WHITE);
-    
+    // Header with red background
+    JPanel headerPanel = new JPanel();
+    headerPanel.setBackground(new Color(255, 69, 0));
+    headerPanel.setPreferredSize(new Dimension(450, 50));
+    headerPanel.setLayout(new BorderLayout());
     
     JLabel titleLabel = new JLabel("Delete User");
     titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
-    titleLabel.setForeground(new Color(255, 69, 0));
+    titleLabel.setForeground(Color.WHITE);
+    titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
+    headerPanel.add(titleLabel, BorderLayout.CENTER);
     
-    headerPanel.add(titleLabel);
-    
-    // Message
+    // Message Panel
     JPanel messagePanel = new JPanel();
     messagePanel.setLayout(new BoxLayout(messagePanel, BoxLayout.Y_AXIS));
     messagePanel.setBackground(Color.WHITE);
-    messagePanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+    messagePanel.setBorder(BorderFactory.createEmptyBorder(15, 15, 10, 15));
     
-    JLabel messageLabel1 = new JLabel("Are you sure you want to delete this user?");
-    messageLabel1.setFont(new Font("Segoe UI", Font.BOLD, 14));
-    messageLabel1.setAlignmentX(Component.CENTER_ALIGNMENT);
+    JTextArea messageArea = new JTextArea(customMessage);
+    messageArea.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+    messageArea.setEditable(false);
+    messageArea.setBackground(Color.WHITE);
+    messageArea.setLineWrap(true);
+    messageArea.setWrapStyleWord(true);
+    messageArea.setBorder(null);
     
-    JLabel messageLabel2 = new JLabel("Username: " + username);
-    messageLabel2.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-    messageLabel2.setAlignmentX(Component.CENTER_ALIGNMENT);
+    messagePanel.add(messageArea);
     
-    JLabel messageLabel3 = new JLabel("Name: " + fullName);
-    messageLabel3.setFont(new Font("Segoe UI", Font.PLAIN, 13));
-    messageLabel3.setAlignmentX(Component.CENTER_ALIGNMENT);
-    
-    JLabel warningLabel = new JLabel("This action cannot be undone!");
-    warningLabel.setFont(new Font("Segoe UI", Font.ITALIC, 12));
-    warningLabel.setForeground(new Color(255, 69, 0));
-    warningLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-    
-    messagePanel.add(messageLabel1);
-    messagePanel.add(Box.createRigidArea(new Dimension(0, 10)));
-    messagePanel.add(messageLabel2);
-    messagePanel.add(messageLabel3);
-    messagePanel.add(Box.createRigidArea(new Dimension(0, 10)));
-    messagePanel.add(warningLabel);
-    
-    // Buttons
+    // Button Panel
     JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
     buttonPanel.setBackground(Color.WHITE);
+    buttonPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
     
     JButton btnDelete = new JButton("DELETE");
     JButton btnCancel = new JButton("CANCEL");
@@ -356,7 +367,7 @@ private int showDeleteConfirmationDialog(String username, String fullName) {
     btnDelete.setForeground(Color.WHITE);
     btnDelete.setFont(new Font("Segoe UI", Font.BOLD, 14));
     btnDelete.setFocusPainted(false);
-    btnDelete.setBorder(BorderFactory.createEmptyBorder(8, 25, 8, 25));
+    btnDelete.setBorder(BorderFactory.createEmptyBorder(10, 30, 10, 30));
     btnDelete.setCursor(new Cursor(Cursor.HAND_CURSOR));
     
     // Style Cancel button
@@ -364,7 +375,7 @@ private int showDeleteConfirmationDialog(String username, String fullName) {
     btnCancel.setForeground(Color.WHITE);
     btnCancel.setFont(new Font("Segoe UI", Font.BOLD, 14));
     btnCancel.setFocusPainted(false);
-    btnCancel.setBorder(BorderFactory.createEmptyBorder(8, 25, 8, 25));
+    btnCancel.setBorder(BorderFactory.createEmptyBorder(10, 30, 10, 30));
     btnCancel.setCursor(new Cursor(Cursor.HAND_CURSOR));
     
     // Hover effects

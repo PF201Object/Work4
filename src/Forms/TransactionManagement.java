@@ -19,18 +19,21 @@ public class TransactionManagement extends javax.swing.JPanel {
         loadTransactionData();
     }
     
-    private void loadTransactionData() {
-        String sql = "SELECT t.TransactionID, r.ReservationID, g.FirstName || ' ' || g.LastName as GuestName, " +
-                    "rm.RoomNumber, t.AmountPaid, t.PaymentMethod, t.PaymentStatus, " +
-                    "t.ReceiptNumber, t.PaymentDate, u.FullName as ProcessedBy " +
-                    "FROM transactions t " +
-                    "LEFT JOIN reservations r ON t.ReservationID = r.ReservationID " +
-                    "LEFT JOIN guests g ON r.GuestID = g.GuestID " +
-                    "LEFT JOIN rooms rm ON r.RoomID = rm.RoomID " +
-                    "LEFT JOIN users u ON t.UserID = u.UserID " +
-                    "ORDER BY t.TransactionID DESC";
-        db.displayData(sql, tblTransactions);
-    }
+   private void loadTransactionData() {
+    String sql = "SELECT t.TransactionID, r.ReservationID, " +
+                "COALESCE(t.GuestName, g.FirstName || ' ' || g.LastName) as GuestName, " +
+                "COALESCE(t.RoomNumber, rm.RoomNumber) as RoomNumber, " +
+                "t.AmountPaid, t.PaymentMethod, t.PaymentStatus, " +
+                "t.ReceiptNumber, t.PaymentDate, " +
+                "COALESCE(t.StaffName, u.FullName) as ProcessedBy " +
+                "FROM transactions t " +
+                "LEFT JOIN reservations r ON t.ReservationID = r.ReservationID " +
+                "LEFT JOIN guests g ON r.GuestID = g.GuestID " +
+                "LEFT JOIN rooms rm ON r.RoomID = rm.RoomID " +
+                "LEFT JOIN users u ON t.UserID = u.UserID " +
+                "ORDER BY t.TransactionID DESC";
+    db.displayData(sql, tblTransactions);
+}
     
     private void styleComponents() {
         setBackground(Color.WHITE);
@@ -300,21 +303,47 @@ public class TransactionManagement extends javax.swing.JPanel {
                 String selected = (String) cmbReservation.getSelectedItem();
                 String amount = txtAmount.getText();
                 String method = (String) cmbMethod.getSelectedItem();
-                
+
                 if (selected == null) {
                     JOptionPane.showMessageDialog(dialog, "Please select a reservation");
                     return;
                 }
-                
+
                 int resId = Integer.parseInt(selected.split(" - ")[0]);
-                
+
+                // Get current names for storage
+                String getNamesSql = "SELECT g.FirstName || ' ' || g.LastName as Guest, rm.RoomNumber, u.FullName as Staff " +
+                                    "FROM reservations r " +
+                                    "LEFT JOIN guests g ON r.GuestID = g.GuestID " +
+                                    "LEFT JOIN rooms rm ON r.RoomID = rm.RoomID " +
+                                    "LEFT JOIN users u ON u.UserID = ? " +
+                                    "WHERE r.ReservationID = ?";
+                ResultSet rs = null;
+                String guestName = "";
+                String roomNumber = "";
+                String staffName = Session.getFullName();
+
+                try {
+                    rs = db.getData(getNamesSql, Session.getUserID(), resId);
+                    if (rs != null && rs.next()) {
+                        guestName = rs.getString("Guest");
+                        roomNumber = rs.getString("RoomNumber"); // Fixed: changed from "Room" to "RoomNumber"
+                        // staffName = rs.getString("Staff"); // Optional: use this if you want from DB
+                    }
+                } catch (Exception ex) {
+                    ex.printStackTrace();
+                } finally {
+                    try { if (rs != null) rs.close(); } catch (Exception ex) {}
+                }
+
+                // Set payment status based on role
                 String status = Session.isAdmin() ? "Paid" : "Pending";
                 String receiptNum = Session.isAdmin() ? db.generateReceiptNumber() : null;
-                
-                String sql = "INSERT INTO transactions (ReservationID, UserID, AmountPaid, PaymentMethod, PaymentStatus, ReceiptNumber) " +
-                            "VALUES (?, ?, ?, ?, ?, ?)";
-                
-                if (db.addRecord(sql, resId, Session.getUserID(), Double.parseDouble(amount), method, status, receiptNum)) {
+
+                String sql = "INSERT INTO transactions (ReservationID, UserID, AmountPaid, PaymentMethod, PaymentStatus, ReceiptNumber, GuestName, RoomNumber, StaffName) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+                if (db.addRecord(sql, resId, Session.getUserID(), Double.parseDouble(amount), method, status, receiptNum, guestName, roomNumber, staffName)) {
                     JOptionPane.showMessageDialog(dialog, 
                         status.equals("Paid") ? "Payment processed successfully!" : 
                         "Payment submitted for approval");
@@ -323,7 +352,7 @@ public class TransactionManagement extends javax.swing.JPanel {
                 }
             }
         });
-        
+
         btnCancel.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent e) {
                 dialog.dispose();

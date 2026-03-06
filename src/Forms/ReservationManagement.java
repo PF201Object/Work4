@@ -30,7 +30,7 @@ public class ReservationManagement extends javax.swing.JPanel {
     button.setForeground(fgColor);
     button.setFont(new Font("Segoe UI", Font.BOLD, 14));
     button.setFocusPainted(false);
-    button.setBorder(BorderFactory.createEmptyBorder(8, 20, 8, 20));
+    button.setBorder(BorderFactory.createEmptyBorder(12, 25, 12, 25));
     button.setCursor(new Cursor(Cursor.HAND_CURSOR));
     
     button.addMouseListener(new java.awt.event.MouseAdapter() {
@@ -69,7 +69,6 @@ public class ReservationManagement extends javax.swing.JPanel {
         styleButton(btnCheckIn, new Color(0, 153, 204), Color.WHITE);
         styleButton(btnCheckOut, new Color(255, 140, 0), Color.WHITE);
         styleButton(btnCancel, Color.RED, Color.WHITE);
-        styleButton(btnRefresh, new Color(100, 100, 100), Color.WHITE);
         styleButton(btnSearch, primaryColor, Color.WHITE);
         
         tblReservations.setRowHeight(30);
@@ -146,14 +145,17 @@ public class ReservationManagement extends javax.swing.JPanel {
         lblSearch = new javax.swing.JLabel();
         txtSearch = new javax.swing.JTextField();
         btnSearch = new javax.swing.JButton();
-        buttonPanel = new javax.swing.JPanel();
+        buttonPanel1 = new javax.swing.JPanel();
         btnNewBooking = new javax.swing.JButton();
+        btnEdit = new javax.swing.JButton();
+        btnDelete = new javax.swing.JButton();
+        btnRefresh1 = new javax.swing.JButton();
+        scrollPane = new javax.swing.JScrollPane();
+        tblReservations = new javax.swing.JTable();
+        buttonPanel = new javax.swing.JPanel();
         btnCheckIn = new javax.swing.JButton();
         btnCheckOut = new javax.swing.JButton();
         btnCancel = new javax.swing.JButton();
-        btnRefresh = new javax.swing.JButton();
-        scrollPane = new javax.swing.JScrollPane();
-        tblReservations = new javax.swing.JTable();
 
         setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 10, 10, 10));
         setLayout(new java.awt.BorderLayout(10, 10));
@@ -179,15 +181,65 @@ public class ReservationManagement extends javax.swing.JPanel {
 
         topPanel.add(searchPanel, java.awt.BorderLayout.CENTER);
 
-        buttonPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 5));
+        buttonPanel1.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 5));
 
-        btnNewBooking.setText("NEW BOOKING");
+        btnNewBooking.setText("ADD RESERVATION");
         btnNewBooking.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnNewBookingActionPerformed(evt);
             }
         });
-        buttonPanel.add(btnNewBooking);
+        buttonPanel1.add(btnNewBooking);
+
+        btnEdit.setText("EDIT");
+        btnEdit.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnEditActionPerformed(evt);
+            }
+        });
+        buttonPanel1.add(btnEdit);
+
+        btnDelete.setText("DELETE");
+        btnDelete.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnDeleteActionPerformed(evt);
+            }
+        });
+        buttonPanel1.add(btnDelete);
+
+        btnRefresh1.setText("REFRESH");
+        btnRefresh1.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnRefresh1ActionPerformed(evt);
+            }
+        });
+        buttonPanel1.add(btnRefresh1);
+
+        topPanel.add(buttonPanel1, java.awt.BorderLayout.SOUTH);
+
+        add(topPanel, java.awt.BorderLayout.NORTH);
+
+        tblReservations.setModel(new javax.swing.table.DefaultTableModel(
+            new Object [][] {
+
+            },
+            new String [] {
+                "Res ID", "Guest", "Room", "Check-In", "Check-Out", "Amount (₱)", "Status", "Created By"
+            }
+        ) {
+            boolean[] canEdit = new boolean [] {
+                false, false, false, false, false, false, false, false
+            };
+
+            public boolean isCellEditable(int rowIndex, int columnIndex) {
+                return canEdit [columnIndex];
+            }
+        });
+        scrollPane.setViewportView(tblReservations);
+
+        add(scrollPane, java.awt.BorderLayout.CENTER);
+
+        buttonPanel.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 10, 5));
 
         btnCheckIn.setText("CHECK IN");
         btnCheckIn.addActionListener(new java.awt.event.ActionListener() {
@@ -213,38 +265,726 @@ public class ReservationManagement extends javax.swing.JPanel {
         });
         buttonPanel.add(btnCancel);
 
-        btnRefresh.setText("REFRESH");
-        btnRefresh.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnRefreshActionPerformed(evt);
-            }
-        });
-        buttonPanel.add(btnRefresh);
-
-        topPanel.add(buttonPanel, java.awt.BorderLayout.SOUTH);
-
-        add(topPanel, java.awt.BorderLayout.NORTH);
-
-        tblReservations.setModel(new javax.swing.table.DefaultTableModel(
-            new Object [][] {
-
-            },
-            new String [] {
-                "Res ID", "Guest", "Room", "Check-In", "Check-Out", "Amount (₱)", "Status", "Created By"
-            }
-        ) {
-            boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false, false
-            };
-
-            public boolean isCellEditable(int rowIndex, int columnIndex) {
-                return canEdit [columnIndex];
-            }
-        });
-        scrollPane.setViewportView(tblReservations);
-
-        add(scrollPane, java.awt.BorderLayout.CENTER);
+        add(buttonPanel, java.awt.BorderLayout.PAGE_END);
     }// </editor-fold>//GEN-END:initComponents
+
+    private void btnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditActionPerformed
+    int row = tblReservations.getSelectedRow();
+    if (row >= 0) {
+        int resId = Integer.parseInt(tblReservations.getValueAt(row, 0).toString());
+        String currentGuest = tblReservations.getValueAt(row, 1).toString();
+        String currentRoom = tblReservations.getValueAt(row, 2).toString();
+        String currentCheckIn = tblReservations.getValueAt(row, 3).toString();
+        String currentCheckOut = tblReservations.getValueAt(row, 4).toString();
+        String currentAmount = tblReservations.getValueAt(row, 5).toString();
+        String currentStatus = tblReservations.getValueAt(row, 6).toString();
+        
+        // Check if reservation can be edited
+        if ("CheckedIn".equals(currentStatus)) {
+            JOptionPane.showMessageDialog(this, 
+                "Cannot edit a reservation that is already checked in.", 
+                "Edit Error", 
+                JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        if ("Completed".equals(currentStatus)) {
+            JOptionPane.showMessageDialog(this, 
+                "Cannot edit a completed reservation.", 
+                "Edit Error", 
+                JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        if ("Cancelled".equals(currentStatus)) {
+            JOptionPane.showMessageDialog(this, 
+                "Cannot edit a cancelled reservation.", 
+                "Edit Error", 
+                JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        
+        showEditReservationDialog(resId, currentGuest, currentRoom, currentCheckIn, currentCheckOut);
+    } else {
+        JOptionPane.showMessageDialog(this, 
+            "Please select a reservation to edit", 
+            "No Selection", 
+            JOptionPane.WARNING_MESSAGE);
+    }    
+    }//GEN-LAST:event_btnEditActionPerformed
+    
+private void showEditReservationDialog(int resId, String currentGuest, String currentRoom, 
+                                       String currentCheckIn, String currentCheckOut) {
+    JDialog dialog = new JDialog((JFrame) SwingUtilities.getWindowAncestor(this), 
+                                 "Edit Reservation", true);
+    dialog.setSize(500, 650);
+    dialog.setLocationRelativeTo(this);
+    dialog.setLayout(new BorderLayout());
+    dialog.setResizable(false);
+    
+    // Header Panel
+    JPanel headerPanel = new JPanel();
+    headerPanel.setBackground(new Color(255, 140, 0)); // Orange for edit
+    headerPanel.setPreferredSize(new Dimension(500, 60));
+    headerPanel.setLayout(new BorderLayout());
+    
+    JLabel headerLabel = new JLabel("Edit Reservation");
+    headerLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+    headerLabel.setForeground(Color.WHITE);
+    headerLabel.setHorizontalAlignment(SwingConstants.CENTER);
+    headerPanel.add(headerLabel, BorderLayout.CENTER);
+    
+    // Form Panel
+    JPanel formPanel = new JPanel(new GridBagLayout());
+    formPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+    formPanel.setBackground(Color.WHITE);
+    GridBagConstraints gbc = new GridBagConstraints();
+    gbc.insets = new Insets(10, 10, 10, 10);
+    gbc.fill = GridBagConstraints.HORIZONTAL;
+    
+    // Reservation ID (hidden but shown for reference)
+    JLabel lblResId = new JLabel("Reservation ID: " + resId);
+    lblResId.setFont(new Font("Segoe UI", Font.ITALIC, 12));
+    lblResId.setForeground(new Color(150, 150, 150));
+    gbc.gridx = 0; gbc.gridy = 0;
+    gbc.gridwidth = 3;
+    formPanel.add(lblResId, gbc);
+    
+    // Guest Selection
+    JLabel lblGuest = new JLabel("Select Guest:*");
+    lblGuest.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    gbc.gridx = 0; gbc.gridy = 1;
+    gbc.gridwidth = 1;
+    formPanel.add(lblGuest, gbc);
+    
+    JComboBox<String> cmbGuest = new JComboBox<>();
+    loadGuests(cmbGuest);
+    
+    // Select the current guest
+    String currentGuestId = currentGuest.split(" - ")[0];
+    for (int i = 0; i < cmbGuest.getItemCount(); i++) {
+        String item = cmbGuest.getItemAt(i);
+        if (item.startsWith(currentGuestId)) {
+            cmbGuest.setSelectedIndex(i);
+            break;
+        }
+    }
+    
+    styleComboBox(cmbGuest);
+    gbc.gridx = 1; gbc.gridy = 1;
+    gbc.gridwidth = 2;
+    formPanel.add(cmbGuest, gbc);
+    
+    // Room Selection
+    JLabel lblRoom = new JLabel("Select Room:*");
+    lblRoom.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    gbc.gridx = 0; gbc.gridy = 2;
+    gbc.gridwidth = 1;
+    formPanel.add(lblRoom, gbc);
+    
+    JComboBox<String> cmbRoom = new JComboBox<>();
+    loadAllRooms(cmbRoom); // Use a method that loads all rooms, not just available
+    
+    // Try to select current room
+    String currentRoomNum = currentRoom;
+    for (int i = 0; i < cmbRoom.getItemCount(); i++) {
+        String item = cmbRoom.getItemAt(i);
+        if (item.startsWith(currentRoomNum)) {
+            cmbRoom.setSelectedIndex(i);
+            break;
+        }
+    }
+    
+    styleComboBox(cmbRoom);
+    gbc.gridx = 1; gbc.gridy = 2;
+    gbc.gridwidth = 2;
+    formPanel.add(cmbRoom, gbc);
+    
+    // Number of Days
+    JLabel lblDays = new JLabel("Number of Nights:*");
+    lblDays.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    gbc.gridx = 0; gbc.gridy = 3;
+    gbc.gridwidth = 1;
+    formPanel.add(lblDays, gbc);
+    
+    // Calculate current nights
+    LocalDate checkInDate = LocalDate.parse(currentCheckIn);
+    LocalDate checkOutDate = LocalDate.parse(currentCheckOut);
+    long currentNights = java.time.temporal.ChronoUnit.DAYS.between(checkInDate, checkOutDate);
+    
+    SpinnerNumberModel daysModel = new SpinnerNumberModel((int) currentNights, 1, 30, 1);
+    JSpinner spinnerDays = new JSpinner(daysModel);
+    spinnerDays.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+    spinnerDays.setPreferredSize(new Dimension(100, 35));
+    gbc.gridx = 1; gbc.gridy = 3;
+    gbc.gridwidth = 1;
+    formPanel.add(spinnerDays, gbc);
+    
+    // Check-In Date (Fixed - Original)
+    JLabel lblCheckIn = new JLabel("Check-In Date:");
+    lblCheckIn.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    gbc.gridx = 0; gbc.gridy = 4;
+    gbc.gridwidth = 1;
+    formPanel.add(lblCheckIn, gbc);
+    
+    DateTimeFormatter displayFormatter = DateTimeFormatter.ofPattern("MM-dd-yyyy");
+    DateTimeFormatter dbFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+    
+    JTextField txtCheckIn = new JTextField(checkInDate.format(displayFormatter));
+    txtCheckIn.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+    txtCheckIn.setEditable(false);
+    txtCheckIn.setBackground(new Color(240, 240, 240));
+    txtCheckIn.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(180, 180, 180)),
+        BorderFactory.createEmptyBorder(8, 12, 8, 12)
+    ));
+    gbc.gridx = 1; gbc.gridy = 4;
+    gbc.gridwidth = 2;
+    formPanel.add(txtCheckIn, gbc);
+    
+    // Check-Out Date (Calculated)
+    JLabel lblCheckOut = new JLabel("Check-Out Date:");
+    lblCheckOut.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    gbc.gridx = 0; gbc.gridy = 5;
+    gbc.gridwidth = 1;
+    formPanel.add(lblCheckOut, gbc);
+    
+    JTextField txtCheckOut = new JTextField();
+    txtCheckOut.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+    txtCheckOut.setEditable(false);
+    txtCheckOut.setBackground(new Color(240, 240, 240));
+    txtCheckOut.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(180, 180, 180)),
+        BorderFactory.createEmptyBorder(8, 12, 8, 12)
+    ));
+    gbc.gridx = 1; gbc.gridy = 5;
+    gbc.gridwidth = 2;
+    formPanel.add(txtCheckOut, gbc);
+    
+    // Price per Night
+    JLabel lblPricePerNight = new JLabel("Price per Night:");
+    lblPricePerNight.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    gbc.gridx = 0; gbc.gridy = 6;
+    gbc.gridwidth = 1;
+    formPanel.add(lblPricePerNight, gbc);
+    
+    JTextField txtPricePerNight = new JTextField();
+    txtPricePerNight.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+    txtPricePerNight.setEditable(false);
+    txtPricePerNight.setBackground(new Color(240, 240, 240));
+    txtPricePerNight.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(180, 180, 180)),
+        BorderFactory.createEmptyBorder(8, 12, 8, 12)
+    ));
+    gbc.gridx = 1; gbc.gridy = 6;
+    gbc.gridwidth = 2;
+    formPanel.add(txtPricePerNight, gbc);
+    
+    // Total Amount
+    JLabel lblTotal = new JLabel("Total Amount:");
+    lblTotal.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    lblTotal.setForeground(new Color(255, 140, 0));
+    gbc.gridx = 0; gbc.gridy = 7;
+    gbc.gridwidth = 1;
+    formPanel.add(lblTotal, gbc);
+    
+    JTextField txtTotal = new JTextField();
+    txtTotal.setFont(new Font("Segoe UI", Font.BOLD, 16));
+    txtTotal.setForeground(new Color(255, 140, 0));
+    txtTotal.setEditable(false);
+    txtTotal.setBackground(new Color(240, 240, 240));
+    txtTotal.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(255, 140, 0), 1),
+        BorderFactory.createEmptyBorder(8, 12, 8, 12)
+    ));
+    gbc.gridx = 1; gbc.gridy = 7;
+    gbc.gridwidth = 2;
+    formPanel.add(txtTotal, gbc);
+    
+    // Required fields note
+    JLabel lblRequired = new JLabel("* Required fields");
+    lblRequired.setFont(new Font("Segoe UI", Font.ITALIC, 11));
+    lblRequired.setForeground(new Color(150, 150, 150));
+    gbc.gridx = 0; gbc.gridy = 8;
+    gbc.gridwidth = 3;
+    gbc.insets = new Insets(15, 10, 5, 10);
+    formPanel.add(lblRequired, gbc);
+    
+    // Button Panel
+    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
+    buttonPanel.setBackground(Color.WHITE);
+    buttonPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
+    
+    JButton btnUpdate = new JButton("UPDATE RESERVATION");
+    JButton btnCancel = new JButton("CANCEL");
+    
+    styleDialogButton(btnUpdate, new Color(255, 140, 0), Color.WHITE);
+    styleDialogButton(btnCancel, Color.GRAY, Color.WHITE);
+    
+    // Update calculations when room or days change
+    Runnable updateCalculations = () -> {
+        String selectedRoom = (String) cmbRoom.getSelectedItem();
+        if (selectedRoom != null && !selectedRoom.isEmpty()) {
+            int days = (Integer) spinnerDays.getValue();
+            String[] parts = selectedRoom.split(" - ");
+            String roomNum = parts[0];
+            
+            String sql = "SELECT Price FROM rooms WHERE RoomNumber = ?";
+            try (ResultSet rs = db.getData(sql, roomNum)) {
+                if (rs != null && rs.next()) {
+                    double price = rs.getDouble("Price");
+                    txtPricePerNight.setText("₱" + String.format("%,.2f", price));
+                    
+                    double total = price * days;
+                    txtTotal.setText("₱" + String.format("%,.2f", total));
+                    
+                    // Calculate checkout date
+                    LocalDate newCheckOut = checkInDate.plusDays(days);
+                    txtCheckOut.setText(newCheckOut.format(displayFormatter));
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+        }
+    };
+    
+    cmbRoom.addActionListener(e -> updateCalculations.run());
+    spinnerDays.addChangeListener(e -> updateCalculations.run());
+    
+    // Initial calculation
+    updateCalculations.run();
+    
+    btnUpdate.addActionListener(e -> {
+        String guest = (String) cmbGuest.getSelectedItem();
+        String room = (String) cmbRoom.getSelectedItem();
+        int days = (Integer) spinnerDays.getValue();
+        
+        if (guest == null || room == null) {
+            JOptionPane.showMessageDialog(dialog, "Please select guest and room");
+            return;
+        }
+        
+        int guestId = Integer.parseInt(guest.split(" - ")[0]);
+        String roomNum = room.split(" - ")[0];
+        
+        // Get check-out date
+        LocalDate newCheckOut = checkInDate.plusDays(days);
+        String newCheckOutDate = newCheckOut.format(dbFormatter);
+        
+        // Get room details
+        String roomSql = "SELECT RoomID, Price FROM rooms WHERE RoomNumber = ?";
+        ResultSet rs = null;
+        int roomId = -1;
+        double price = 0;
+        try {
+            rs = db.getData(roomSql, roomNum);
+            if (rs != null && rs.next()) {
+                roomId = rs.getInt("RoomID");
+                price = rs.getDouble("Price");
+            }
+        } catch (Exception ex) {
+            ex.printStackTrace();
+        } finally {
+            try { if (rs != null) rs.close(); } catch (Exception ex) {}
+        }
+        
+        double totalAmount = price * days;
+        
+        // Update reservation
+        String sql = "UPDATE reservations SET GuestID = ?, RoomID = ?, CheckOutDate = ?, TotalAmount = ? WHERE ReservationID = ?";
+        if (db.updateRecord(sql, guestId, roomId, newCheckOutDate, totalAmount, resId)) {
+            // If room changed, update old room status and new room status
+            if (!roomNum.equals(currentRoom)) {
+                // Set old room back to Available
+                String oldRoomSql = "UPDATE rooms SET Status = 'Available' WHERE RoomNumber = ?";
+                db.updateRecord(oldRoomSql, currentRoom);
+                
+                // Set new room to Occupied
+                String newRoomSql = "UPDATE rooms SET Status = 'Occupied' WHERE RoomNumber = ?";
+                db.updateRecord(newRoomSql, roomNum);
+            }
+            
+            JOptionPane.showMessageDialog(dialog, 
+                "Reservation updated successfully!\n\n" +
+                "Guest: " + guest.split(" - ")[1] + "\n" +
+                "Room: " + roomNum + "\n" +
+                "Check-In: " + currentCheckIn + "\n" +
+                "Check-Out: " + newCheckOutDate + "\n" +
+                "Nights: " + days + "\n" +
+                "Total Amount: ₱" + String.format("%,.2f", totalAmount),
+                "Success",
+                JOptionPane.INFORMATION_MESSAGE);
+            dialog.dispose();
+            loadReservationData();
+        }
+    });
+    
+    btnCancel.addActionListener(e -> dialog.dispose());
+    
+    buttonPanel.add(btnUpdate);
+    buttonPanel.add(btnCancel);
+    
+    gbc.gridx = 0; gbc.gridy = 9;
+    gbc.gridwidth = 3;
+    formPanel.add(buttonPanel, gbc);
+    
+    dialog.add(headerPanel, BorderLayout.NORTH);
+    dialog.add(formPanel, BorderLayout.CENTER);
+    dialog.setVisible(true);
+}
+
+private void loadAllRooms(JComboBox<String> cmb) {
+    String sql = "SELECT RoomNumber, Category, Price FROM rooms ORDER BY RoomNumber";
+    ResultSet rs = null;
+    try {
+        rs = db.getData(sql);
+        while (rs != null && rs.next()) {
+            cmb.addItem(rs.getString("RoomNumber") + " - " + rs.getString("Category") + 
+                       " (₱" + rs.getString("Price") + "/night)");
+        }
+    } catch (Exception e) {
+        e.printStackTrace();
+    } finally {
+        try { if (rs != null) rs.close(); } catch (Exception e) {}
+    }
+}
+
+    private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnDeleteActionPerformed
+       int row = tblReservations.getSelectedRow();
+    if (row >= 0) {
+        try {
+            // Safely get values with null checks
+            Object resIdObj = tblReservations.getValueAt(row, 0);
+            Object guestNameObj = tblReservations.getValueAt(row, 1);
+            Object roomNumObj = tblReservations.getValueAt(row, 2);
+            Object statusObj = tblReservations.getValueAt(row, 6);
+            
+            // Check for null values
+            if (resIdObj == null) {
+                JOptionPane.showMessageDialog(this, "Error: Reservation ID is missing", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            int resId = Integer.parseInt(resIdObj.toString());
+            String guestName = (guestNameObj != null) ? guestNameObj.toString() : "Unknown Guest";
+            String roomNum = (roomNumObj != null) ? roomNumObj.toString() : "Unknown Room";
+            String status = (statusObj != null) ? statusObj.toString() : "";
+            
+            // Check if reservation can be deleted
+            if ("CheckedIn".equals(status)) {
+                JOptionPane.showMessageDialog(this, 
+                    "Cannot delete a reservation that is currently checked in.\n" +
+                    "Please check out the guest first.", 
+                    "Delete Error", 
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            if ("Confirmed".equals(status)) {
+                JOptionPane.showMessageDialog(this, 
+                    "Cannot delete a confirmed reservation.\n" +
+                    "Please cancel the reservation first.", 
+                    "Delete Error", 
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            
+            if ("Cancelled".equals(status)) {
+                // Cancelled reservations can be deleted without payment check
+                int confirm = showDeleteConfirmationDialog(guestName, roomNum, status);
+                
+                if (confirm == JOptionPane.YES_OPTION) {
+                    // Check if there are any transactions linked to this reservation
+                    String checkTransactionsSql = "SELECT COUNT(*) as count FROM transactions WHERE ReservationID = ?";
+                    ResultSet rs = null;
+                    try {
+                        rs = db.getData(checkTransactionsSql, resId);
+                        if (rs != null && rs.next()) {
+                            int transactionCount = rs.getInt("count");
+                            if (transactionCount > 0) {
+                                JOptionPane.showMessageDialog(this, 
+                                    "Cannot delete reservation because it has " + transactionCount + " transaction(s) linked.\n" +
+                                    "Please delete the transactions first.", 
+                                    "Delete Error", 
+                                    JOptionPane.ERROR_MESSAGE);
+                                return;
+                            }
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    } finally {
+                        try { if (rs != null) rs.close(); } catch (Exception e) {}
+                    }
+                    
+                    String sql = "DELETE FROM reservations WHERE ReservationID = ?";
+                    if (db.deleteRecord(sql, resId)) {
+                        JOptionPane.showMessageDialog(this, 
+                            "Cancelled reservation deleted successfully!", 
+                            "Success", 
+                            JOptionPane.INFORMATION_MESSAGE);
+                        loadReservationData();
+                    }
+                }
+                return;
+            }
+            
+            // For Completed reservations, check if payment is Paid
+            if ("Completed".equals(status)) {
+                // Check payment status
+                String paymentSql = "SELECT PaymentStatus FROM transactions WHERE ReservationID = ?";
+                ResultSet rs = null;
+                String paymentStatus = null;
+                
+                try {
+                    rs = db.getData(paymentSql, resId);
+                    if (rs != null && rs.next()) {
+                        paymentStatus = rs.getString("PaymentStatus");
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                } finally {
+                    try { if (rs != null) rs.close(); } catch (Exception e) {}
+                }
+                
+                // If no payment record exists
+                if (paymentStatus == null) {
+                    JOptionPane.showMessageDialog(this, 
+                        "Cannot delete completed reservation: No payment record found.\n" +
+                        "Please process payment first.", 
+                        "Delete Error", 
+                        JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                
+                // If payment is not Paid
+                if (!"Paid".equals(paymentStatus)) {
+                    JOptionPane.showMessageDialog(this, 
+                        "Cannot delete completed reservation: Payment is still " + paymentStatus + ".\n" +
+                        "Please wait for payment to be completed.", 
+                        "Delete Error", 
+                        JOptionPane.ERROR_MESSAGE);
+                    return;
+                }
+                
+                // Payment is Paid - allow deletion
+                int confirm = showDeleteConfirmationDialog(guestName, roomNum, status, paymentStatus);
+                
+                if (confirm == JOptionPane.YES_OPTION) {
+                    // Check if there are any transactions linked to this reservation
+                    String checkTransactionsSql = "SELECT COUNT(*) as count FROM transactions WHERE ReservationID = ?";
+                    ResultSet transRs = null;
+                    try {
+                        transRs = db.getData(checkTransactionsSql, resId);
+                        if (transRs != null && transRs.next()) {
+                            int transactionCount = transRs.getInt("count");
+                            if (transactionCount > 0) {
+                                JOptionPane.showMessageDialog(this, 
+                                    "Note: This reservation has " + transactionCount + " transaction(s) that will also be deleted.", 
+                                    "Warning", 
+                                    JOptionPane.WARNING_MESSAGE);
+                            }
+                        }
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    } finally {
+                        try { if (transRs != null) transRs.close(); } catch (Exception e) {}
+                    }
+                    
+                    // First delete related transactions
+                    String deleteTransactionsSql = "DELETE FROM transactions WHERE ReservationID = ?";
+                    db.deleteRecord(deleteTransactionsSql, resId);
+                    
+                    // Then delete the reservation
+                    String sql = "DELETE FROM reservations WHERE ReservationID = ?";
+                    if (db.deleteRecord(sql, resId)) {
+                        // Ensure room is set back to Available
+                        if (roomNumObj != null) {
+                            String updateRoomSql = "UPDATE rooms SET Status = 'Available' WHERE RoomNumber = ?";
+                            db.updateRecord(updateRoomSql, roomNum);
+                        }
+                        
+                        JOptionPane.showMessageDialog(this, 
+                            "Completed reservation deleted successfully!\n" +
+                            "Payment was already processed and marked as PAID.", 
+                            "Success", 
+                            JOptionPane.INFORMATION_MESSAGE);
+                        loadReservationData();
+                    }
+                }
+            }
+            
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, 
+                "Error: Invalid reservation ID format", 
+                "Error", 
+                JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this, 
+                "Error deleting reservation: " + e.getMessage(),
+                "Error",
+                JOptionPane.ERROR_MESSAGE);
+        }
+    } else {
+        JOptionPane.showMessageDialog(this, 
+            "Please select a reservation to delete", 
+            "No Selection", 
+            JOptionPane.WARNING_MESSAGE);
+    }
+    }//GEN-LAST:event_btnDeleteActionPerformed
+private int showDeleteConfirmationDialog(String guestName, String roomNum, String status, String paymentStatus) {
+    JDialog confirmDialog = new JDialog((JFrame) SwingUtilities.getWindowAncestor(this), 
+                                       "Confirm Delete", true);
+    confirmDialog.setSize(400, 250);
+    confirmDialog.setLocationRelativeTo(this);
+    confirmDialog.setLayout(new BorderLayout());
+    confirmDialog.setUndecorated(true);
+    
+    JPanel mainPanel = new JPanel(new BorderLayout());
+    mainPanel.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(255, 69, 0), 2),
+        BorderFactory.createEmptyBorder(15, 15, 15, 15)
+    ));
+    mainPanel.setBackground(Color.WHITE);
+    
+    // Header
+    JPanel headerPanel = new JPanel();
+    headerPanel.setBackground(new Color(255, 69, 0));
+    headerPanel.setPreferredSize(new Dimension(400, 50));
+    headerPanel.setLayout(new BorderLayout());
+    
+    JLabel titleLabel = new JLabel("Delete Reservation");
+    titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
+    titleLabel.setForeground(Color.WHITE);
+    titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
+    headerPanel.add(titleLabel, BorderLayout.CENTER);
+    
+    // Message
+    JPanel messagePanel = new JPanel();
+    messagePanel.setLayout(new BoxLayout(messagePanel, BoxLayout.Y_AXIS));
+    messagePanel.setBackground(Color.WHITE);
+    messagePanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 20));
+    
+    JLabel messageLabel1 = new JLabel("Are you sure you want to delete this reservation?");
+    messageLabel1.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    messageLabel1.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JLabel messageLabel2 = new JLabel("Guest: " + (guestName != null ? guestName : "Unknown"));
+    messageLabel2.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+    messageLabel2.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JLabel messageLabel3 = new JLabel("Room: " + (roomNum != null ? roomNum : "Unknown"));
+    messageLabel3.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+    messageLabel3.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JLabel messageLabel4 = new JLabel("Status: " + (status != null ? status : "Unknown"));
+    messageLabel4.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+    messageLabel4.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JLabel messageLabel5 = new JLabel("Payment: " + (paymentStatus != null ? paymentStatus : "N/A"));
+    messageLabel5.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+    messageLabel5.setForeground("Paid".equals(paymentStatus) ? new Color(0, 128, 0) : new Color(255, 69, 0));
+    messageLabel5.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JLabel warningLabel = new JLabel("This action cannot be undone!");
+    warningLabel.setFont(new Font("Segoe UI", Font.ITALIC, 12));
+    warningLabel.setForeground(new Color(255, 69, 0));
+    warningLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    messagePanel.add(messageLabel1);
+    messagePanel.add(Box.createRigidArea(new Dimension(0, 10)));
+    messagePanel.add(messageLabel2);
+    messagePanel.add(messageLabel3);
+    messagePanel.add(messageLabel4);
+    messagePanel.add(messageLabel5);
+    messagePanel.add(Box.createRigidArea(new Dimension(0, 10)));
+    messagePanel.add(warningLabel);
+    
+    // Buttons
+    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
+    buttonPanel.setBackground(Color.WHITE);
+    buttonPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
+    
+    JButton btnDelete = new JButton("DELETE");
+    JButton btnCancel = new JButton("CANCEL");
+    
+    // Style Delete button
+    btnDelete.setBackground(new Color(255, 69, 0));
+    btnDelete.setForeground(Color.WHITE);
+    btnDelete.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    btnDelete.setFocusPainted(false);
+    btnDelete.setBorder(BorderFactory.createEmptyBorder(10, 30, 10, 30));
+    btnDelete.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    
+    // Style Cancel button
+    btnCancel.setBackground(new Color(128, 128, 128));
+    btnCancel.setForeground(Color.WHITE);
+    btnCancel.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    btnCancel.setFocusPainted(false);
+    btnCancel.setBorder(BorderFactory.createEmptyBorder(10, 30, 10, 30));
+    btnCancel.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    
+    // Hover effects
+    btnDelete.addMouseListener(new MouseAdapter() {
+        @Override
+        public void mouseEntered(MouseEvent e) {
+            btnDelete.setBackground(new Color(255, 99, 71));
+        }
+        @Override
+        public void mouseExited(MouseEvent e) {
+            btnDelete.setBackground(new Color(255, 69, 0));
+        }
+    });
+    
+    btnCancel.addMouseListener(new MouseAdapter() {
+        @Override
+        public void mouseEntered(MouseEvent e) {
+            btnCancel.setBackground(new Color(148, 148, 148));
+        }
+        @Override
+        public void mouseExited(MouseEvent e) {
+            btnCancel.setBackground(new Color(128, 128, 128));
+        }
+    });
+    
+    final int[] result = new int[]{JOptionPane.NO_OPTION};
+    
+    btnDelete.addActionListener(e -> {
+        result[0] = JOptionPane.YES_OPTION;
+        confirmDialog.dispose();
+    });
+    
+    btnCancel.addActionListener(e -> {
+        result[0] = JOptionPane.NO_OPTION;
+        confirmDialog.dispose();
+    });
+    
+    buttonPanel.add(btnDelete);
+    buttonPanel.add(btnCancel);
+    
+    mainPanel.add(headerPanel, BorderLayout.NORTH);
+    mainPanel.add(messagePanel, BorderLayout.CENTER);
+    mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+    
+    confirmDialog.add(mainPanel);
+    confirmDialog.setVisible(true);
+    
+    return result[0];
+}
+
+private int showDeleteConfirmationDialog(String guestName, String roomNum, String status) {
+    return showDeleteConfirmationDialog(guestName, roomNum, status, null);
+}
+
+    private void btnRefresh1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefresh1ActionPerformed
+    loadReservationData();
+    txtSearch.setText("");
+    JOptionPane.showMessageDialog(this, 
+        "Reservation list refreshed successfully!", 
+        "Refresh", 
+        JOptionPane.INFORMATION_MESSAGE);
+    }//GEN-LAST:event_btnRefresh1ActionPerformed
 
    private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {
         String keyword = txtSearch.getText().trim();
@@ -271,46 +1011,167 @@ private void styleComboBox(JComboBox<String> cmb) {
 private void showNewBookingDialog() {
     JDialog dialog = new JDialog((JFrame) SwingUtilities.getWindowAncestor(this), 
                                  "New Reservation", true);
-    dialog.setSize(450, 350);
+    dialog.setSize(500, 650);
     dialog.setLocationRelativeTo(this);
     dialog.setLayout(new BorderLayout());
+    dialog.setResizable(false);
     
+    // Header Panel
     JPanel headerPanel = new JPanel();
     headerPanel.setBackground(primaryColor);
-    headerPanel.setPreferredSize(new Dimension(450, 50));
-    JLabel headerLabel = new JLabel("New Reservation");
-    headerLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
-    headerLabel.setForeground(Color.WHITE);
-    headerPanel.add(headerLabel);
+    headerPanel.setPreferredSize(new Dimension(500, 60));
+    headerPanel.setLayout(new BorderLayout());
     
+    JLabel headerLabel = new JLabel("New Reservation");
+    headerLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+    headerLabel.setForeground(Color.WHITE);
+    headerLabel.setHorizontalAlignment(SwingConstants.CENTER);
+    headerPanel.add(headerLabel, BorderLayout.CENTER);
+    
+    // Form Panel
     JPanel formPanel = new JPanel(new GridBagLayout());
     formPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
     formPanel.setBackground(Color.WHITE);
     GridBagConstraints gbc = new GridBagConstraints();
-    gbc.insets = new Insets(8, 8, 8, 8);
+    gbc.insets = new Insets(10, 10, 10, 10);
     gbc.fill = GridBagConstraints.HORIZONTAL;
     
-    JComboBox<String> cmbGuest = new JComboBox<>();
-    JComboBox<String> cmbRoom = new JComboBox<>();
-    
-    loadGuests(cmbGuest);
-    loadAvailableRooms(cmbRoom);
-    
-    styleComboBox(cmbGuest);
-    styleComboBox(cmbRoom);
-    
+    // Guest Selection
+    JLabel lblGuest = new JLabel("Select Guest:*");
+    lblGuest.setFont(new Font("Segoe UI", Font.BOLD, 14));
     gbc.gridx = 0; gbc.gridy = 0;
-    formPanel.add(new JLabel("Select Guest:*"), gbc);
-    gbc.gridx = 1;
+    gbc.gridwidth = 1;
+    formPanel.add(lblGuest, gbc);
+    
+    JComboBox<String> cmbGuest = new JComboBox<>();
+    loadGuests(cmbGuest);
+    styleComboBox(cmbGuest);
+    gbc.gridx = 1; gbc.gridy = 0;
+    gbc.gridwidth = 2;
     formPanel.add(cmbGuest, gbc);
     
+    // Room Selection
+    JLabel lblRoom = new JLabel("Select Room:*");
+    lblRoom.setFont(new Font("Segoe UI", Font.BOLD, 14));
     gbc.gridx = 0; gbc.gridy = 1;
-    formPanel.add(new JLabel("Select Room:*"), gbc);
-    gbc.gridx = 1;
+    gbc.gridwidth = 1;
+    formPanel.add(lblRoom, gbc);
+    
+    JComboBox<String> cmbRoom = new JComboBox<>();
+    loadAvailableRooms(cmbRoom);
+    styleComboBox(cmbRoom);
+    gbc.gridx = 1; gbc.gridy = 1;
+    gbc.gridwidth = 2;
     formPanel.add(cmbRoom, gbc);
     
+    // Number of Days
+    JLabel lblDays = new JLabel("Number of Nights:*");
+    lblDays.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    gbc.gridx = 0; gbc.gridy = 2;
+    gbc.gridwidth = 1;
+    formPanel.add(lblDays, gbc);
+    
+    SpinnerNumberModel daysModel = new SpinnerNumberModel(1, 1, 30, 1);
+    JSpinner spinnerDays = new JSpinner(daysModel);
+    spinnerDays.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+    spinnerDays.setPreferredSize(new Dimension(100, 35));
+    gbc.gridx = 1; gbc.gridy = 2;
+    gbc.gridwidth = 1;
+    formPanel.add(spinnerDays, gbc);
+    
+    // Check-In Date (Fixed - Today)
+    JLabel lblCheckIn = new JLabel("Check-In Date:");
+    lblCheckIn.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    gbc.gridx = 0; gbc.gridy = 3;
+    gbc.gridwidth = 1;
+    formPanel.add(lblCheckIn, gbc);
+    
+    LocalDate today = LocalDate.now();
+    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM-dd-yyyy");
+    JTextField txtCheckIn = new JTextField(today.format(formatter));
+    txtCheckIn.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+    txtCheckIn.setEditable(false);
+    txtCheckIn.setBackground(new Color(240, 240, 240));
+    txtCheckIn.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(180, 180, 180)),
+        BorderFactory.createEmptyBorder(8, 12, 8, 12)
+    ));
+    gbc.gridx = 1; gbc.gridy = 3;
+    gbc.gridwidth = 2;
+    formPanel.add(txtCheckIn, gbc);
+    
+    // Check-Out Date (Calculated)
+    JLabel lblCheckOut = new JLabel("Check-Out Date:");
+    lblCheckOut.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    gbc.gridx = 0; gbc.gridy = 4;
+    gbc.gridwidth = 1;
+    formPanel.add(lblCheckOut, gbc);
+    
+    JTextField txtCheckOut = new JTextField();
+    txtCheckOut.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+    txtCheckOut.setEditable(false);
+    txtCheckOut.setBackground(new Color(240, 240, 240));
+    txtCheckOut.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(180, 180, 180)),
+        BorderFactory.createEmptyBorder(8, 12, 8, 12)
+    ));
+    gbc.gridx = 1; gbc.gridy = 4;
+    gbc.gridwidth = 2;
+    formPanel.add(txtCheckOut, gbc);
+    
+    // Price per Night
+    JLabel lblPricePerNight = new JLabel("Price per Night:");
+    lblPricePerNight.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    gbc.gridx = 0; gbc.gridy = 5;
+    gbc.gridwidth = 1;
+    formPanel.add(lblPricePerNight, gbc);
+    
+    JTextField txtPricePerNight = new JTextField();
+    txtPricePerNight.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+    txtPricePerNight.setEditable(false);
+    txtPricePerNight.setBackground(new Color(240, 240, 240));
+    txtPricePerNight.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(180, 180, 180)),
+        BorderFactory.createEmptyBorder(8, 12, 8, 12)
+    ));
+    gbc.gridx = 1; gbc.gridy = 5;
+    gbc.gridwidth = 2;
+    formPanel.add(txtPricePerNight, gbc);
+    
+    // Total Amount
+    JLabel lblTotal = new JLabel("Total Amount:");
+    lblTotal.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    lblTotal.setForeground(primaryColor);
+    gbc.gridx = 0; gbc.gridy = 6;
+    gbc.gridwidth = 1;
+    formPanel.add(lblTotal, gbc);
+    
+    JTextField txtTotal = new JTextField();
+    txtTotal.setFont(new Font("Segoe UI", Font.BOLD, 16));
+    txtTotal.setForeground(primaryColor);
+    txtTotal.setEditable(false);
+    txtTotal.setBackground(new Color(240, 240, 240));
+    txtTotal.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(primaryColor, 1),
+        BorderFactory.createEmptyBorder(8, 12, 8, 12)
+    ));
+    gbc.gridx = 1; gbc.gridy = 6;
+    gbc.gridwidth = 2;
+    formPanel.add(txtTotal, gbc);
+    
+    // Required fields note
+    JLabel lblRequired = new JLabel("* Required fields");
+    lblRequired.setFont(new Font("Segoe UI", Font.ITALIC, 11));
+    lblRequired.setForeground(new Color(150, 150, 150));
+    gbc.gridx = 0; gbc.gridy = 7;
+    gbc.gridwidth = 3;
+    gbc.insets = new Insets(15, 10, 5, 10);
+    formPanel.add(lblRequired, gbc);
+    
+    // Button Panel
     JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
     buttonPanel.setBackground(Color.WHITE);
+    buttonPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
     
     JButton btnCreate = new JButton("CREATE RESERVATION");
     JButton btnCancel = new JButton("CANCEL");
@@ -318,9 +1179,40 @@ private void showNewBookingDialog() {
     styleDialogButton(btnCreate, successColor, Color.WHITE);
     styleDialogButton(btnCancel, Color.GRAY, Color.WHITE);
     
+    // Update calculations when room or days change
+    Runnable updateCalculations = () -> {
+        String selectedRoom = (String) cmbRoom.getSelectedItem();
+        if (selectedRoom != null && !selectedRoom.isEmpty()) {
+            int days = (Integer) spinnerDays.getValue();
+            String[] parts = selectedRoom.split(" - ");
+            String roomNum = parts[0];
+            
+            String sql = "SELECT Price FROM rooms WHERE RoomNumber = ?";
+            try (ResultSet rs = db.getData(sql, roomNum)) {
+                if (rs != null && rs.next()) {
+                    double price = rs.getDouble("Price");
+                    txtPricePerNight.setText("₱" + String.format("%,.2f", price));
+                    
+                    double total = price * days;
+                    txtTotal.setText("₱" + String.format("%,.2f", total));
+                    
+                    // Calculate checkout date
+                    LocalDate checkOut = today.plusDays(days);
+                    txtCheckOut.setText(checkOut.format(formatter));
+                }
+            } catch (Exception ex) {
+                ex.printStackTrace();
+            }
+        }
+    };
+    
+    cmbRoom.addActionListener(e -> updateCalculations.run());
+    spinnerDays.addChangeListener(e -> updateCalculations.run());
+    
     btnCreate.addActionListener(e -> {
         String guest = (String) cmbGuest.getSelectedItem();
         String room = (String) cmbRoom.getSelectedItem();
+        int days = (Integer) spinnerDays.getValue();
         
         if (guest == null || room == null) {
             JOptionPane.showMessageDialog(dialog, "Please select guest and room");
@@ -330,12 +1222,12 @@ private void showNewBookingDialog() {
         int guestId = Integer.parseInt(guest.split(" - ")[0]);
         String roomNum = room.split(" - ")[0];
         
-        // Get current date for check-in
-        LocalDate today = LocalDate.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-        String checkInDate = today.format(formatter);
-        String checkOutDate = ""; // Will be set during check-out
+        // Get check-in and check-out dates
+        String checkInDate = today.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        LocalDate checkOut = today.plusDays(days);
+        String checkOutDate = checkOut.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
         
+        // Get room details
         String roomSql = "SELECT RoomID, Price FROM rooms WHERE RoomNumber = ?";
         ResultSet rs = null;
         int roomId = -1;
@@ -352,14 +1244,22 @@ private void showNewBookingDialog() {
             try { if (rs != null) rs.close(); } catch (Exception ex) {}
         }
         
-        // Initial total is just the room price (1 night minimum)
-        double totalAmount = price;
+        double totalAmount = price * days;
         
         String sql = "INSERT INTO reservations (GuestID, RoomID, UserID, CheckInDate, CheckOutDate, TotalAmount, ReservationStatus) " +
                     "VALUES (?, ?, ?, ?, ?, ?, 'Confirmed')";
         
         if (db.addRecord(sql, guestId, roomId, Session.getUserID(), checkInDate, checkOutDate, totalAmount)) {
-            JOptionPane.showMessageDialog(dialog, "Reservation created successfully!\nCheck-In Date: " + checkInDate);
+            JOptionPane.showMessageDialog(dialog, 
+                "Reservation created successfully!\n\n" +
+                "Guest: " + guest.split(" - ")[1] + "\n" +
+                "Room: " + roomNum + "\n" +
+                "Check-In: " + checkInDate + "\n" +
+                "Check-Out: " + checkOutDate + "\n" +
+                "Nights: " + days + "\n" +
+                "Total Amount: ₱" + String.format("%,.2f", totalAmount),
+                "Success",
+                JOptionPane.INFORMATION_MESSAGE);
             dialog.dispose();
             loadReservationData();
         }
@@ -370,8 +1270,8 @@ private void showNewBookingDialog() {
     buttonPanel.add(btnCreate);
     buttonPanel.add(btnCancel);
     
-    gbc.gridx = 0; gbc.gridy = 2;
-    gbc.gridwidth = 2;
+    gbc.gridx = 0; gbc.gridy = 8;
+    gbc.gridwidth = 3;
     formPanel.add(buttonPanel, gbc);
     
     dialog.add(headerPanel, BorderLayout.NORTH);
@@ -452,7 +1352,9 @@ private void btnCheckOutActionPerformed(java.awt.event.ActionEvent evt) {
         String status = tblReservations.getValueAt(row, 6).toString();
         String roomNum = tblReservations.getValueAt(row, 2).toString();
         String checkInDate = tblReservations.getValueAt(row, 3).toString();
+        String checkOutDate = tblReservations.getValueAt(row, 4).toString();
         String guestName = tblReservations.getValueAt(row, 1).toString();
+        String currentAmount = tblReservations.getValueAt(row, 5).toString();
         
         if (!"CheckedIn".equals(status)) {
             JOptionPane.showMessageDialog(this, "Only checked-in reservations can be checked out");
@@ -493,41 +1395,43 @@ private void btnCheckOutActionPerformed(java.awt.event.ActionEvent evt) {
             return;
         }
         
+        // Calculate nights from the original reservation dates
+        LocalDate checkIn = LocalDate.parse(checkInDate);
+        LocalDate checkOut = LocalDate.parse(checkOutDate);
+        long nights = java.time.temporal.ChronoUnit.DAYS.between(checkIn, checkOut);
+        if (nights < 1) nights = 1;
+        
+        // Get room price
+        String priceSql = "SELECT Price FROM rooms WHERE RoomNumber = ?";
+        ResultSet priceRs = null;
+        double price = 0;
+        try {
+            priceRs = db.getData(priceSql, roomNum);
+            if (priceRs != null && priceRs.next()) {
+                price = priceRs.getDouble("Price");
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            try { if (priceRs != null) priceRs.close(); } catch (Exception e) {}
+        }
+        
+        double totalAmount = price * nights;
+        
         int confirm = showConfirmDialog("Check Out", 
             "Check out this guest?\n" +
             "Guest: " + guestName + "\n" +
             "Room: " + roomNum + "\n" +
+            "Check-In: " + checkInDate + "\n" +
+            "Check-Out: " + checkOutDate + "\n" +
+            "Nights: " + nights + "\n" +
+            "Total Amount: ₱" + String.format("%,.2f", totalAmount) + "\n" +
             "Payment Status: PAID\n\n" +
             "Room will be set to Available.");
         
         if (confirm == JOptionPane.YES_OPTION) {
-            // Calculate total amount based on nights stayed
-            LocalDate checkIn = LocalDate.parse(checkInDate);
-            LocalDate today = LocalDate.now();
-            long nights = java.time.temporal.ChronoUnit.DAYS.between(checkIn, today);
-            if (nights < 1) nights = 1; // Minimum 1 night
-            
-            // Get room price
-            String priceSql = "SELECT Price FROM rooms WHERE RoomNumber = ?";
-            ResultSet priceRs = null;
-            double price = 0;
-            try {
-                priceRs = db.getData(priceSql, roomNum);
-                if (priceRs != null && priceRs.next()) {
-                    price = priceRs.getDouble("Price");
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            } finally {
-                try { if (priceRs != null) priceRs.close(); } catch (Exception e) {}
-            }
-            
-            double totalAmount = price * nights;
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
-            String checkOutDate = today.format(formatter);
-            
-            String sql = "UPDATE reservations SET ReservationStatus = 'Completed', CheckOutDate = ?, TotalAmount = ? WHERE ReservationID = ?";
-            if (db.updateRecord(sql, checkOutDate, totalAmount, resId)) {
+            String sql = "UPDATE reservations SET ReservationStatus = 'Completed', TotalAmount = ? WHERE ReservationID = ?";
+            if (db.updateRecord(sql, totalAmount, resId)) {
                 // Update room to Available
                 String updateRoom = "UPDATE rooms SET Status = 'Available' WHERE RoomNumber = ?";
                 db.updateRecord(updateRoom, roomNum);
@@ -550,6 +1454,7 @@ private void btnCheckOutActionPerformed(java.awt.event.ActionEvent evt) {
         JOptionPane.showMessageDialog(this, "Please select a reservation");
     }
 }
+
 private int showConfirmDialog(String title, String message) {
     JDialog confirmDialog = new JDialog((JFrame) SwingUtilities.getWindowAncestor(this), 
                                        title, true);
@@ -703,10 +1608,13 @@ private int showConfirmDialog(String title, String message) {
     private javax.swing.JButton btnCancel;
     private javax.swing.JButton btnCheckIn;
     private javax.swing.JButton btnCheckOut;
+    private javax.swing.JButton btnDelete;
+    private javax.swing.JButton btnEdit;
     private javax.swing.JButton btnNewBooking;
-    private javax.swing.JButton btnRefresh;
+    private javax.swing.JButton btnRefresh1;
     private javax.swing.JButton btnSearch;
     private javax.swing.JPanel buttonPanel;
+    private javax.swing.JPanel buttonPanel1;
     private javax.swing.JLabel lblSearch;
     private javax.swing.JScrollPane scrollPane;
     private javax.swing.JPanel searchPanel;

@@ -319,39 +319,191 @@ public class GuestManagement extends javax.swing.JPanel {
         }
     }
 
-      private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {
-        int row = tblGuests.getSelectedRow();
-        if (row >= 0) {
-            int guestId = Integer.parseInt(tblGuests.getValueAt(row, 0).toString());
-            String name = tblGuests.getValueAt(row, 1) + " " + tblGuests.getValueAt(row, 2);
-            
-            String checkSql = "SELECT COUNT(*) as count FROM reservations WHERE GuestID = ?";
-            ResultSet rs = null;
-            try {
-                rs = db.getData(checkSql, guestId);
-                if (rs != null && rs.next() && rs.getInt("count") > 0) {
+    private void btnDeleteActionPerformed(java.awt.event.ActionEvent evt) {
+    int row = tblGuests.getSelectedRow();
+    if (row >= 0) {
+        int guestId = Integer.parseInt(tblGuests.getValueAt(row, 0).toString());
+        String name = tblGuests.getValueAt(row, 1) + " " + tblGuests.getValueAt(row, 2);
+        
+        // Check if guest has any active reservations (CheckedIn or Confirmed)
+        String checkActiveSql = "SELECT COUNT(*) as count FROM reservations WHERE GuestID = ? AND ReservationStatus IN ('CheckedIn', 'Confirmed')";
+        ResultSet rs = null;
+        try {
+            rs = db.getData(checkActiveSql, guestId);
+            if (rs != null && rs.next()) {
+                int activeCount = rs.getInt("count");
+                if (activeCount > 0) {
                     JOptionPane.showMessageDialog(this, 
-                        "Cannot delete guest with existing reservations. Guest data is preserved for history.");
+                        "Cannot delete guest with active reservations.\n" +
+                        "Please complete or cancel reservations first.",
+                        "Delete Error",
+                        JOptionPane.ERROR_MESSAGE);
                     return;
                 }
-            } catch (Exception e) {
-                e.printStackTrace();
-            } finally {
-                try { if (rs != null) rs.close(); } catch (Exception e) {}
             }
-            
-            int confirm = JOptionPane.showConfirmDialog(this, 
-                "Delete guest " + name + "?", "Confirm", JOptionPane.YES_NO_OPTION);
-            
-            if (confirm == JOptionPane.YES_OPTION) {
-                String sql = "DELETE FROM guests WHERE GuestID = ?";
-                if (db.deleteRecord(sql, guestId)) {
-                    JOptionPane.showMessageDialog(this, "Guest deleted successfully!");
-                    loadGuestData();
-                }
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            try { if (rs != null) rs.close(); } catch (Exception e) {}
+        }
+        
+        int confirm = JOptionPane.showConfirmDialog(this, 
+            "Delete guest " + name + "?\n\n" +
+            "Note: Their name will remain in transaction history.",
+            "Confirm Delete",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE);
+        
+        if (confirm == JOptionPane.YES_OPTION) {
+            String sql = "DELETE FROM guests WHERE GuestID = ?";
+            if (db.deleteRecord(sql, guestId)) {
+                JOptionPane.showMessageDialog(this, 
+                    "Guest deleted successfully!\n" +
+                    "Their information is archived and will still appear in transaction history.",
+                    "Delete Successful",
+                    JOptionPane.INFORMATION_MESSAGE);
+                loadGuestData();
             }
         }
     }
+}
+
+private int showDeleteConfirmationDialog(String guestName, int completedCount) {
+    JDialog confirmDialog = new JDialog((JFrame) SwingUtilities.getWindowAncestor(this), 
+                                       "Confirm Delete", true);
+    confirmDialog.setSize(400, 250);
+    confirmDialog.setLocationRelativeTo(this);
+    confirmDialog.setLayout(new BorderLayout());
+    confirmDialog.setUndecorated(true);
+    
+    JPanel mainPanel = new JPanel(new BorderLayout());
+    mainPanel.setBorder(BorderFactory.createCompoundBorder(
+        BorderFactory.createLineBorder(new Color(255, 69, 0), 2),
+        BorderFactory.createEmptyBorder(15, 15, 15, 15)
+    ));
+    mainPanel.setBackground(Color.WHITE);
+    
+    // Header
+    JPanel headerPanel = new JPanel();
+    headerPanel.setBackground(new Color(255, 69, 0));
+    headerPanel.setPreferredSize(new Dimension(400, 50));
+    headerPanel.setLayout(new BorderLayout());
+    
+    JLabel titleLabel = new JLabel("Delete Guest");
+    titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
+    titleLabel.setForeground(Color.WHITE);
+    titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
+    headerPanel.add(titleLabel, BorderLayout.CENTER);
+    
+    // Message
+    JPanel messagePanel = new JPanel();
+    messagePanel.setLayout(new BoxLayout(messagePanel, BoxLayout.Y_AXIS));
+    messagePanel.setBackground(Color.WHITE);
+    messagePanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 10, 20));
+    
+    JLabel messageLabel1 = new JLabel("Are you sure you want to delete this guest?");
+    messageLabel1.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    messageLabel1.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JLabel messageLabel2 = new JLabel("Guest: " + guestName);
+    messageLabel2.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+    messageLabel2.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JLabel messageLabel3 = new JLabel(" ");
+    messageLabel3.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    JLabel warningLabel = new JLabel("This action cannot be undone!");
+    warningLabel.setFont(new Font("Segoe UI", Font.ITALIC, 12));
+    warningLabel.setForeground(new Color(255, 69, 0));
+    warningLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+    
+    messagePanel.add(messageLabel1);
+    messagePanel.add(Box.createRigidArea(new Dimension(0, 10)));
+    messagePanel.add(messageLabel2);
+    
+    if (completedCount > 0) {
+        JLabel historyLabel = new JLabel("This guest has " + completedCount + " completed reservation(s) in history.");
+        historyLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        historyLabel.setForeground(new Color(100, 100, 100));
+        historyLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        messagePanel.add(Box.createRigidArea(new Dimension(0, 5)));
+        messagePanel.add(historyLabel);
+    }
+    
+    messagePanel.add(Box.createRigidArea(new Dimension(0, 10)));
+    messagePanel.add(warningLabel);
+    
+    // Buttons
+    JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
+    buttonPanel.setBackground(Color.WHITE);
+    buttonPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
+    
+    JButton btnDelete = new JButton("DELETE");
+    JButton btnCancel = new JButton("CANCEL");
+    
+    // Style Delete button
+    btnDelete.setBackground(new Color(255, 69, 0));
+    btnDelete.setForeground(Color.WHITE);
+    btnDelete.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    btnDelete.setFocusPainted(false);
+    btnDelete.setBorder(BorderFactory.createEmptyBorder(10, 30, 10, 30));
+    btnDelete.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    
+    // Style Cancel button
+    btnCancel.setBackground(new Color(128, 128, 128));
+    btnCancel.setForeground(Color.WHITE);
+    btnCancel.setFont(new Font("Segoe UI", Font.BOLD, 14));
+    btnCancel.setFocusPainted(false);
+    btnCancel.setBorder(BorderFactory.createEmptyBorder(10, 30, 10, 30));
+    btnCancel.setCursor(new Cursor(Cursor.HAND_CURSOR));
+    
+    // Hover effects
+    btnDelete.addMouseListener(new MouseAdapter() {
+        @Override
+        public void mouseEntered(MouseEvent e) {
+            btnDelete.setBackground(new Color(255, 99, 71));
+        }
+        @Override
+        public void mouseExited(MouseEvent e) {
+            btnDelete.setBackground(new Color(255, 69, 0));
+        }
+    });
+    
+    btnCancel.addMouseListener(new MouseAdapter() {
+        @Override
+        public void mouseEntered(MouseEvent e) {
+            btnCancel.setBackground(new Color(148, 148, 148));
+        }
+        @Override
+        public void mouseExited(MouseEvent e) {
+            btnCancel.setBackground(new Color(128, 128, 128));
+        }
+    });
+    
+    final int[] result = new int[]{JOptionPane.NO_OPTION};
+    
+    btnDelete.addActionListener(e -> {
+        result[0] = JOptionPane.YES_OPTION;
+        confirmDialog.dispose();
+    });
+    
+    btnCancel.addActionListener(e -> {
+        result[0] = JOptionPane.NO_OPTION;
+        confirmDialog.dispose();
+    });
+    
+    buttonPanel.add(btnDelete);
+    buttonPanel.add(btnCancel);
+    
+    mainPanel.add(headerPanel, BorderLayout.NORTH);
+    mainPanel.add(messagePanel, BorderLayout.CENTER);
+    mainPanel.add(buttonPanel, BorderLayout.SOUTH);
+    
+    confirmDialog.add(mainPanel);
+    confirmDialog.setVisible(true);
+    
+    return result[0];
+}
       
     private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {
         loadGuestData();

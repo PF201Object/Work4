@@ -4,9 +4,16 @@
     <open-files xmlns="http://www.netbeans.org/ns/projectui-open-files/2">
         <group>
             <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Forms/DashboardPanel.java</file>
+            <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Forms/RoomManagement.java</file>
             <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Forms/AdminDashboard.java</file>
+            <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Forms/ReservationManagement.java</file>
             <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Forms/UserProfilePanel.java</file>
+            <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Config/Singleton.java</file>
+            <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Forms/GuestManagement.java</file>
             <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Forms/UserMasterlist.java</file>
+            <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Forms/LandingPage.java</file>
+            <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Forms/TransactionManagement.java</file>
+            <file>file:/C:/Users/ZardoniC/Desktop/Cozy/src/Utils/DatabaseInitializer.java</file>
         </group>
     </open-files>
 </project-private>
